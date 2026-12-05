@@ -4,5 +4,6 @@ Updated: YYYY-MM-DD
 
 ## Doing
 ## Done recently
+<!-- last 3 outcomes, newest first, one line each: what, commit/note, what it means for next. Drop the oldest. -->
 ## Next
 ## Open questions / blocked

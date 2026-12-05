@@ -88,6 +88,11 @@ class MemoryCheckTests(unittest.TestCase):
         self.assertIn("3 different dates", out)
         self.assertIn("Done recently has 4 items (limit 3)", out)
 
+    def test_done_recently_items_must_be_one_short_line(self):
+        (self.mem / "NOW.md").write_text("# Now\n## Done recently\n- Published 0.4.0 (1a2b3c4); nothing left.\n- " + "z" * 170 + "\n")
+        _, out = run(self.mem)
+        self.assertIn("1 item(s) over 160 characters", out)
+
     def test_now_doing_too_long_but_nested_next_ok(self):
         (self.mem / "NOW.md").write_text("# Now\n## Doing\n" + "x\n" * 13 + "## Next\n- a\n" + "  - sub\n" * 9)
         _, out = run(self.mem)

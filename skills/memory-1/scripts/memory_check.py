@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 NOW_MAX, NEXT_MAX, DONE_MAX, INDEX_MAX, LATER_MAX, LATER_DAYS, LATER_LINE, SUGGEST_MAX = 40, 7, 3, 150, 40, 30, 240, 8
-NOW_BYTES, NOW_LINE, DOING_MAX, LOG_DATES = 3000, 200, 12, 3  # NOW.md byte budget, line width, Doing lines, dates that mean "log"
+NOW_BYTES, NOW_LINE, DOING_MAX, LOG_DATES, DONE_LINE = 3000, 200, 12, 3, 160  # NOW.md byte budget, line width, Doing lines, dates that mean "log"
 
 
 def meta(path):
@@ -66,6 +66,11 @@ def main():
             out.append(f"NOW.md Next has {len(items(text, 'Next'))} items (limit {NEXT_MAX}): keep the next steps, move the rest to LATER.md")
         if len(items(text, "Done recently", True)) > DONE_MAX:
             out.append(f"NOW.md Done recently has {len(items(text, 'Done recently', True))} items (limit {DONE_MAX}): delete the oldest; git log and the notes keep them")
+        longdone = [l for l in items(text, "Done recently", True) if len(l) > DONE_LINE]
+        if longdone:
+            out.append(f"NOW.md Done recently has {len(longdone)} item(s) over {DONE_LINE} characters: one line per outcome "
+                       f"(what, commit or note link, what it means for next); move the detail into a note "
+                       f"(first: {longdone[0].strip()[:60]})")
         extra = [h for h in re.findall(r"(?m)^## (.+)$", text)
                  if not re.match(r"(Doing|Done recently|Next|Open questions)", h)]
         if extra:

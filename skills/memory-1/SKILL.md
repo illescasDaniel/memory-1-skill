@@ -98,9 +98,18 @@ Settings screen: moving the in-app help pages to the native WebView.
 - `Next` starts with the next step the user named, in their words; your own follow-ups go after it, marked as yours.
 - Name decisions only by linking their note; the reason lives in the note, not here.
 - Sections, each with a cap: `Updated` names one session; `Doing` is the current step only (up to 12 lines, usually 3
-  to 5); `Done recently` is optional, at most 3 one-line items and only what changes the next step (git log and the
-  notes already record what was finished, so delete items once they are committed or noted); `Next` has at most 7
-  items; `Open questions / blocked` is short; no other sections.
+  to 5); `Done recently` is a rolling window (see below); `Next` has at most 7 items; `Open questions / blocked` is
+  short; no other sections.
+- **`Done recently` is the handoff of what just landed**, because the next agent will not read `git log` unprompted.
+  Keep it as a rolling window of the **last 3 outcomes, newest first, one line each (at most 160 characters)**, and
+  write each as: the outcome, where it lives (short commit hash or note link), and what the next session should do
+  or avoid because of it. Example: `- Published 0.4.0 to PyPI (1a2b3c4); the release workflow passed, nothing left to
+  publish.` Add the new item on top; when a fourth would make it exceed 3, delete the oldest (its durable facts
+  should already be a note; if not, write the note first). It is not a log: no dates (the commit says when), no
+  steps taken, no failed attempts (a failure with a lesson is a `gotcha` or `incident` note), no "worked on" lines
+  without a result. Include things `git log` cannot show: what was run, published, uploaded, deployed or left
+  unpushed, and what a check found. An item that is obvious from the code or has no consequence for what comes next
+  does not belong. An empty section is fine.
 - Do not put in it: finished work, version-by-version history ("v3, then v4, now v5": only the current version),
   dated entries, file inventories, command recipes, how something was built (that is the project's docs or a note).
   Where the detail has a home, link it: `Doing: see projects/x/README.md`.

@@ -67,11 +67,45 @@ class MemoryCheckTests(unittest.TestCase):
         self.assertIn("NOW.md is missing", out)
 
     def test_now_too_long_and_extra_section(self):
-        (self.mem / "NOW.md").write_text("# Now\n## Doing\n" + "- x\n" * 60 + "## Backlog\n")
+        (self.mem / "NOW.md").write_text("# Now\n## Doing\n" + "- x\n" * 45 + "## Backlog\n")
         code, out = run(self.mem)
         self.assertEqual(code, 1)
-        self.assertIn("lines (limit 50)", out)
+        self.assertIn("lines (limit 40)", out)
         self.assertIn("extra sections (Backlog)", out)
+
+    def test_now_byte_budget_catches_few_huge_lines(self):
+        # 9 KB in under 15 lines passes a line limit; the byte and line-width limits must flag it
+        (self.mem / "NOW.md").write_text("# Now\n## Doing\n" + ("word " * 400 + "\n") * 4)
+        code, out = run(self.mem)
+        self.assertEqual(code, 1)
+        self.assertIn("bytes (limit 3000", out)
+        self.assertIn("over 200 characters", out)
+
+    def test_now_log_of_dates_and_long_done(self):
+        (self.mem / "NOW.md").write_text("# Now\n## Doing\n- v3 (2026-12-01)\n- v4 (2026-12-04)\n- v5 (2026-12-05)\n"
+                                         "## Done recently\n" + "".join(f"- d{i}\n" for i in range(4)))
+        _, out = run(self.mem)
+        self.assertIn("3 different dates", out)
+        self.assertIn("Done recently has 4 items (limit 3)", out)
+
+    def test_now_doing_too_long_but_nested_next_ok(self):
+        (self.mem / "NOW.md").write_text("# Now\n## Doing\n" + "x\n" * 13 + "## Next\n- a\n" + "  - sub\n" * 9)
+        _, out = run(self.mem)
+        self.assertIn("Doing has 13 lines", out)
+        self.assertNotIn("Next has", out)
+
+    def test_status_pages_are_checked(self):
+        (self.mem / "status").mkdir()
+        (self.mem / "status" / "video-a.md").write_text("# A\n" + "x\n" * 45)
+        (self.mem / "status" / "ok.md").write_text("# B\nsmall\n")
+        _, out = run(self.mem)
+        self.assertIn("status/video-a.md has 46 lines", out)
+        self.assertNotIn("status/ok.md", out)
+
+    def test_template_now_passes(self):
+        (self.mem / "NOW.md").write_text((SKILL / "templates" / "NOW.md").read_text())
+        code, out = run(self.mem)
+        self.assertEqual(code, 0, out)
 
     def test_too_many_next_items(self):
         (self.mem / "NOW.md").write_text("# Now\n## Next\n" + "".join(f"- {i}\n" for i in range(8)))

@@ -10,7 +10,8 @@ import re
 import sys
 from pathlib import Path
 
-NOW_MAX, NEXT_MAX, DONE_MAX, INDEX_MAX, LATER_MAX, LATER_DAYS, LATER_LINE, SUGGEST_MAX = 50, 7, 5, 150, 40, 30, 240, 8
+NOW_MAX, NEXT_MAX, DONE_MAX, INDEX_MAX, LATER_MAX, LATER_DAYS, LATER_LINE, SUGGEST_MAX = 40, 7, 3, 150, 40, 30, 240, 8
+NOW_BYTES, NOW_LINE, DOING_MAX, LOG_DATES = 3000, 200, 12, 3  # NOW.md byte budget, line width, Doing lines, dates that mean "log"
 
 
 def meta(path):
@@ -18,9 +19,30 @@ def meta(path):
     return dict(re.findall(r"(?m)^([\w-]+):[ \t]*(.*)$", m.group(1))) if m else None
 
 
-def items(text, heading):
+def items(text, heading, top=False):
     m = re.search(rf"(?ms)^## {heading}[^\n]*\n(.*?)(?=^## |\Z)", text)
-    return [l for l in (m.group(1).splitlines() if m else []) if re.match(r"\s*(?:[-*]|\d+[.)])\s", l)]
+    pat = r"(?:[-*]|\d+[.)])\s" if top else r"\s*(?:[-*]|\d+[.)])\s"
+    return [l for l in (m.group(1).splitlines() if m else []) if re.match(pat, l)]
+
+
+def status_problems(label, text, rewrite_hint):
+    """Size problems shared by NOW.md and memory/status/*.md: lines, bytes, line width, log-style dated entries."""
+    out, lines = [], text.splitlines()
+    size = len(text.encode("utf-8"))
+    if len(lines) > NOW_MAX:
+        out.append(f"{label} has {len(lines)} lines (limit {NOW_MAX}): {rewrite_hint}")
+    if size > NOW_BYTES:
+        out.append(f"{label} is {size} bytes (limit {NOW_BYTES}; it is read at every session start): {rewrite_hint}")
+    wide = [l for l in lines if len(l) > NOW_LINE]
+    if wide:
+        out.append(f"{label} has {len(wide)} line(s) over {NOW_LINE} characters: one line says one thing; "
+                   f"put the detail in a note and link it (first: {wide[0].strip()[:60]})")
+    body = "\n".join(l for l in lines if not l.startswith("Updated:"))
+    dates = set(re.findall(r"\b\d{4}-\d{2}-\d{2}\b", body))
+    if len(dates) >= LOG_DATES:
+        out.append(f"{label} mentions {len(dates)} different dates: it reads like a log; keep only what is true now, "
+                   f"drop dated history (git log and the notes keep it)")
+    return out
 
 
 def main():
@@ -33,20 +55,27 @@ def main():
     now = mem / "NOW.md"
     if now.exists():
         text = now.read_text(encoding="utf-8", errors="replace")
-        n = len(text.splitlines())
-        if n > NOW_MAX:
-            out.append(f"NOW.md has {n} lines (limit {NOW_MAX}): rewrite it from scratch for the current work; move "
-                       f"open items that are not next to LATER.md and delete finished ones")
-        if len(items(text, "Next")) > NEXT_MAX:
+        out += status_problems("NOW.md", text, "rewrite it from scratch for the current work: delete finished and other-workstream "
+                               "status, move open items that are not next to LATER.md, move a parked workstream "
+                               "to memory/status/<name>.md")
+        doing = [l for l in (re.search(r"(?ms)^## Doing[^\n]*\n(.*?)(?=^## |\Z)", text) or [None, ""])[1].splitlines() if l.strip()]
+        if len(doing) > DOING_MAX:
+            out.append(f"NOW.md Doing has {len(doing)} lines (limit {DOING_MAX}): keep the current step only; "
+                       f"the reasons go in a note, finished work is in git log")
+        if len(items(text, "Next", True)) > NEXT_MAX:
             out.append(f"NOW.md Next has {len(items(text, 'Next'))} items (limit {NEXT_MAX}): keep the next steps, move the rest to LATER.md")
-        if len(items(text, "Done recently")) > DONE_MAX:
-            out.append(f"NOW.md Done recently has {len(items(text, 'Done recently'))} items (limit {DONE_MAX}): delete the oldest; git log and the notes keep them")
+        if len(items(text, "Done recently", True)) > DONE_MAX:
+            out.append(f"NOW.md Done recently has {len(items(text, 'Done recently', True))} items (limit {DONE_MAX}): delete the oldest; git log and the notes keep them")
         extra = [h for h in re.findall(r"(?m)^## (.+)$", text)
                  if not re.match(r"(Doing|Done recently|Next|Open questions)", h)]
         if extra:
             out.append(f"NOW.md has extra sections ({', '.join(extra)}): move their open items to LATER.md")
     else:
         out.append("NOW.md is missing: create it from the template")
+    sdir = mem / "status"
+    for sp in sorted(sdir.glob("*.md")) if sdir.is_dir() else []:
+        out += status_problems(f"status/{sp.name}", sp.read_text(encoding="utf-8", errors="replace"),
+                               "rewrite it from scratch; delete finished work")
     later = mem / "LATER.md"
     if later.exists():
         ltext = later.read_text(encoding="utf-8", errors="replace")
@@ -122,7 +151,7 @@ def main():
     for line in out:
         print("FIX", line)
     print(f"{len(notes)} notes, {len(topics)} topic pages, MEMORY.md {len(itext.splitlines())} lines, "
-          f"NOW.md {len(now.read_text().splitlines()) if now.exists() else 0} lines, "
+          f"NOW.md {len(now.read_text().splitlines()) if now.exists() else 0} lines/{len(now.read_bytes()) if now.exists() else 0} bytes, "
           f"LATER.md {len(later.read_text().splitlines()) if later.exists() else 0} lines, {len(out)} to fix")
     return 1 if out else 0
 

@@ -24,7 +24,7 @@ At session start the agent reads the status and index. As work progresses it rec
 
 | In `memory/` | Purpose |
 | --- | --- |
-| 📍 `NOW.md` | Current work, recent progress and next steps |
+| 📍 `NOW.md` | Current work and next steps; a short snapshot (40 lines / 3 KB), rewritten each time |
 | 🗂️ `MEMORY.md` | Index of current notes and history |
 | 📝 `notes/` | One dated fact or decision per file |
 | 🧭 `topics/` | Optional topic pages for larger memories |
@@ -85,7 +85,7 @@ Project memory lives in `memory/`. At session start read `memory/NOW.md` (check 
 notes win for why, history and preferences; a `superseded` note is history, not the current answer. For detail, open
 the note's `source` session in `memory/sessions/` or grep there. Save decisions (with why), reversals (new note that
 supersedes the old), preferences and incidents as one-fact notes. Before ending a session in which work happened,
-rewrite `memory/NOW.md` (doing, done, next with the user's next step first). Full protocol: the `memory-1` skill.
+rewrite `memory/NOW.md` from scratch (current work and next steps, user's next step first, max 40 lines / 3 KB, no finished work or dated log). Full protocol: the `memory-1` skill.
 ```
 
 Export sessions by hand (Python 3.9+, standard library only):

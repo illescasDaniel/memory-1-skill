@@ -4,7 +4,7 @@ description: Keep a portable, git-tracked memory of what the code cannot tell a 
 license: MIT
 metadata:
   author: Daniel Illescas Romero <illescas.daniel@protonmail.com>
-  version: "1.2.0"
+  version: "1.3.0"
   tags: [memory, notes, decisions, sessions]
 ---
 
@@ -17,7 +17,8 @@ Cursor, others). No service and no database: `grep` is the search engine.
 
 ```
 memory/
-  NOW.md                 status: what we are doing, what was just done, what is next, open questions (overwritten)
+  NOW.md                 status: what we are doing, what is next, open questions; at most 40 lines / 3 KB, rewritten never appended
+  status/<workstream>.md optional: status of a parked workstream when one repo hosts several (not read at session start)
   LATER.md               optional: open items that are not next, one line each (not read at session start)
   MEMORY.md              index: one line per note (small memory) or one line per topic page (large memory)
   notes/<slug>.md        one fact per file, dated, with status and supersession links
@@ -69,8 +70,14 @@ steps (they go in `NOW.md`); secrets.
 
 ## NOW.md: what we are doing and what is next
 
-One short file (at most 50 lines) that the next session, in any agent, reads first. Rewrite it from scratch each time
-for the work as it stands now; never append to the previous text or keep an "Earlier:" trail.
+NOW.md is read at the start of every session, so its size is paid every session. Keep it to **40 lines and 3,000 bytes
+at most** (lines at most 200 characters), small enough that the next agent gets the picture in half a minute. Line
+counts alone are not enough: a few huge paragraphs pass a line limit, so the byte limit is the one that counts.
+
+It is a snapshot of *now*, not a log. Rewrite it from scratch each time: read the old text, then write a new file that
+holds only what is true and useful today. Never append to the previous text, add a dated paragraph, or keep an
+"Earlier:" trail. A good test for every line: *would the next session act differently if this line were missing?* If
+not, delete it.
 
 ```markdown
 # Now
@@ -90,10 +97,24 @@ Settings screen: moving the in-app help pages to the native WebView.
   not ask. A session that ends without updating `NOW.md` leaves the next agent guessing.
 - `Next` starts with the next step the user named, in their words; your own follow-ups go after it, marked as yours.
 - Name decisions only by linking their note; the reason lives in the note, not here.
-- Keep it small, section by section: `Updated` names one session; `Doing` is the current work only (up to 5 lines);
-  `Done recently` has at most 5 one-line items from the latest sessions (delete older ones: git and the notes keep
-  them); `Next` has at most 7 items; no other sections.
+- Sections, each with a cap: `Updated` names one session; `Doing` is the current step only (up to 12 lines, usually 3
+  to 5); `Done recently` is optional, at most 3 one-line items and only what changes the next step (git log and the
+  notes already record what was finished, so delete items once they are committed or noted); `Next` has at most 7
+  items; `Open questions / blocked` is short; no other sections.
+- Do not put in it: finished work, version-by-version history ("v3, then v4, now v5": only the current version),
+  dated entries, file inventories, command recipes, how something was built (that is the project's docs or a note).
+  Where the detail has a home, link it: `Doing: see projects/x/README.md`.
+- **Several workstreams in one repo** (e.g. one video per folder): `Doing` names the one workstream that is active. Each
+  other workstream that is waiting or parked gets one line in `Next` or `Open questions`, and, if it needs more than a
+  line, its own `memory/status/<workstream>.md` (a status page: same rewrite rule, at most 40 lines and 3,000 bytes,
+  not read at session start; open it when working on that workstream). Never keep a second workstream's status in
+  `NOW.md`.
+- When work finishes, remove it: its outcome is a commit, a note, or a deleted line, not a paragraph kept "for
+  context".
 - Open items that are not among the next steps go to `memory/LATER.md` (see below), not into extra sections here.
+- Run the check (see End of session) **immediately after writing `NOW.md`**, not only at the end: it flags a file over
+  the byte or line limit, over-long lines, a log of dated entries, and a long `Done recently`. Fix what it reports by
+  rewriting, not by squeezing text onto fewer lines.
 
 ## LATER.md: open items that are not next
 
@@ -257,14 +278,14 @@ Before finishing a session in which work happened (when the user says thanks, st
 rewrite `NOW.md`, write or supersede the notes, update `MEMORY.md` and any affected topic page, and, if the archive
 is used, export the session and add its `INDEX.md` line. Keep edits small; do not rewrite notes that did not change.
 
-Then run the check and do what each `FIX` line says (it reports a `NOW.md`, `LATER.md` or index that grew past its limit, notes
+Then run the check and do what each `FIX` line says (it reports a `NOW.md` (or `status/` page), `LATER.md` or index that grew past its limit, notes
 missing from the index, and broken supersession links):
 
 ```bash
 python3 <skill dir>/scripts/memory_check.py --memory memory
 ```
 
-Without a shell, count instead: `NOW.md` at most 50 lines, `LATER.md` at most 40 (each at most 240 characters, at most 8 suggestions), `MEMORY.md` at most 150.
+Without a shell, count instead: `NOW.md` at most 40 lines and 3,000 bytes (`wc -c`), `LATER.md` at most 40 (each at most 240 characters, at most 8 suggestions), `MEMORY.md` at most 150.
 
 ## Alongside other memory
 

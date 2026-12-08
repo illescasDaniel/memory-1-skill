@@ -4,7 +4,7 @@ description: Keep a portable, git-tracked memory of what the code cannot tell a 
 license: MIT
 metadata:
   author: Daniel Illescas Romero <illescas.daniel@protonmail.com>
-  version: "1.3.0"
+  version: "1.4.0"
   tags: [memory, notes, decisions, sessions]
 ---
 

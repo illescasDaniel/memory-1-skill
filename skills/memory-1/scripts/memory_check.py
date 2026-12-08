@@ -25,6 +25,13 @@ def items(text, heading, top=False):
     return [l for l in (m.group(1).splitlines() if m else []) if re.match(pat, l)]
 
 
+def later_date(line):
+    """The date a LATER.md line's age counts from: its newest "(kept YYYY-MM-DD)" marker, else its first date."""
+    kept = re.findall(r"\(kept (\d{4}-\d{2}-\d{2})\)", line)
+    d = max(kept) if kept else (re.search(r"\d{4}-\d{2}-\d{2}", line) or [None])[0]
+    return datetime.date.fromisoformat(d) if d else None
+
+
 def status_problems(label, text, rewrite_hint):
     """Size problems shared by NOW.md and memory/status/*.md: lines, bytes, line width, log-style dated entries."""
     out, lines = [], text.splitlines()
@@ -106,11 +113,7 @@ def main():
                        f"(first: {long[0].strip()[:80]})")
         ref = re.search(r"Updated:\s*(\d{4}-\d{2}-\d{2})", now.read_text(encoding="utf-8", errors="replace")) if now.exists() else None
         today = datetime.date.fromisoformat(ref.group(1)) if ref else datetime.date.today()
-        old = []
-        for l in rows:
-            d = re.search(r"\d{4}-\d{2}-\d{2}", l)
-            if d and "(User)" in l and (today - datetime.date.fromisoformat(d.group(0))).days > LATER_DAYS:
-                old.append(l)
+        old = [l for l in rows if "(User)" in l and (d := later_date(l)) and (today - d).days > LATER_DAYS]
         olds = [l for l in srows if (d := re.search(r"\d{4}-\d{2}-\d{2}", l))
                 and (today - datetime.date.fromisoformat(d.group(0))).days > LATER_DAYS]
         if olds:
@@ -119,7 +122,8 @@ def main():
                        f"(first: {olds[0].strip()[:80]})")
         if old:
             out.append(f"LATER.md has {len(old)} (User) line(s) older than {LATER_DAYS} days: list them to the user and "
-                       f"ask which to keep (first: {old[0].strip()[:80]})")
+                       f"ask which to keep; add \"(kept YYYY-MM-DD)\" with today's date to each kept line, "
+                       f"delete the rest (first: {old[0].strip()[:80]})")
         if rows and not re.search(r"(?m)^## ", ltext) and len(rows) > 10:
             out.append("LATER.md has no subject headings: group its lines under '## <subject>' and merge lines that ask for the same action")
     index = mem / "MEMORY.md"

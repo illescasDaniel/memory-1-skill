@@ -179,6 +179,21 @@ class MemoryCheckTests(unittest.TestCase):
         self.assertIn("(Mine) line(s) outside", out)
         self.assertIn("over 240 characters", out)
 
+    def test_kept_marker_resets_user_line_age(self):
+        (self.mem / "NOW.md").write_text("# Now\nUpdated: 2026-12-08\n\n## Doing\n- x\n")
+        later = self.mem / "LATER.md"
+        later.write_text("# Later\n## Releases\n- 2026-10-29 (User) Decide arm64. (kept 2026-11-20)\n")
+        code, out = run(self.mem)
+        self.assertEqual(code, 0, out)  # 18 days since kept, though 40 since first written
+        later.write_text("# Later\n## Releases\n- 2026-10-29 (User) Decide arm64. (kept 2026-10-30) (kept 2026-11-01)\n")
+        _, out = run(self.mem)
+        self.assertIn("(User) line(s) older than", out)  # newest kept date is 37 days old
+        later.write_text("# Later\n## Releases\n- 2026-10-29 (User) Decide arm64.\n")
+        _, out = run(self.mem)
+        self.assertIn("(kept YYYY-MM-DD)", out)
+        self.assertEqual(mc.later_date("- 2026-10-29 x (kept 2026-11-20) (kept 2026-11-02)").isoformat(), "2026-11-20")
+        self.assertIsNone(mc.later_date("- no date"))
+
     def test_shipped_templates_pass(self):
         mem = self.tmp / "tpl"
         shutil.copytree(SKILL / "templates", mem)

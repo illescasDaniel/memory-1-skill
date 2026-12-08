@@ -166,6 +166,9 @@ most 8.
   open: if `(User)` lines alone exceed the limit, or some are older than 30 days, list them to the user at the next
   natural pause and ask which to keep, then delete the rest. If the user is not there, put that question first in
   `NOW.md` under Open questions.
+- **Mark what the user keeps:** add `(kept YYYY-MM-DD)` with today's date at the end of each `(User)` line they keep,
+  and leave its first date alone. The 30 days then count from the newest `kept` date; when asked again, update that
+  date. Example: `- 2026-10-29 (User) Decide whether Linux arm64 gets a build. (kept 2026-12-08)`.
 
 ## How to write a note
 

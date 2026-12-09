@@ -18,7 +18,7 @@ Portable project memory for AI coding agents, stored as Markdown in your reposit
 
 ## How it works
 
-<img alt="memory-1 workflow: read project memory, capture decisions, and update notes" src="assets/infographic.png" height="350">
+<img alt="memory-1 workflow: read project memory, capture decisions, log problems and workarounds in friction/, and update notes" src="assets/infographic.png" height="350">
 
 At session start the agent reads the status and index. As work progresses it records decisions and preferences, logs anything that slowed it down (slow or flaky tests, broken commands, misleading docs), then updates the status before finishing.
 

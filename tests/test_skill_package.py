@@ -26,7 +26,8 @@ class SkillPackageTests(unittest.TestCase):
             compile(p.read_text(), str(p), "exec")
 
     def test_templates_present(self):
-        for rel in ("NOW.md", "LATER.md", "MEMORY.md", ".gitignore", "sessions/INDEX.md", "notes/_example.md"):
+        for rel in ("NOW.md", "LATER.md", "MEMORY.md", ".gitignore", "sessions/INDEX.md", "notes/_example.md",
+                    "friction/_example.md"):
             self.assertTrue((SKILL / "templates" / rel).exists(), rel)
 
 

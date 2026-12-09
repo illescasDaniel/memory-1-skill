@@ -12,6 +12,7 @@ from pathlib import Path
 
 NOW_MAX, NEXT_MAX, DONE_MAX, INDEX_MAX, LATER_MAX, LATER_DAYS, LATER_LINE, SUGGEST_MAX = 40, 7, 3, 150, 40, 30, 240, 8
 NOW_BYTES, NOW_LINE, DOING_MAX, LOG_DATES, DONE_LINE = 3000, 200, 12, 3, 160  # NOW.md byte budget, line width, Doing lines, dates that mean "log"
+FRICTION_STATUS = re.compile(r"open|(fixed|wontfix) \((?![^)]*[<|])[^)]+\)")  # open, fixed (<ref>), wontfix (<why>)
 
 
 def meta(path):
@@ -50,6 +51,31 @@ def status_problems(label, text, rewrite_hint):
         out.append(f"{label} mentions {len(dates)} different dates: it reads like a log; keep only what is true now, "
                    f"drop dated history (git log and the notes keep it)")
     return out
+
+
+def friction_problems(p):
+    """Format problems in one memory/friction/ entry. Open entries are a backlog, not a problem."""
+    m, label = meta(p), f"friction/{p.name}"
+    if m is None:
+        return [f"{label}: no frontmatter: add date, area, severity and status (see 'friction/')"], None
+    out = []
+    for k in ("date", "area", "severity", "status"):
+        v = (m.get(k) or "").strip()
+        if not v:
+            out.append(f"{label}: {k} is empty: fill it in")
+        elif k != "status" and ("|" in v or "<" in v):
+            out.append(f"{label}: {k} is still the template text ({v[:40]}): pick one value")
+    status = (m.get("status") or "").strip()
+    if status and not FRICTION_STATUS.fullmatch(status):
+        out.append(f"{label}: status '{status[:40]}' is not open, fixed (<commit, PR or branch>) or wontfix (<why>): "
+                   f"set the one that applies")
+    date = (m.get("date") or "").strip()
+    named = re.match(r"\d{4}-\d{2}-\d{2}", p.name)
+    if date and named is None:
+        out.append(f"{label}: name it YYYY-MM-DD-<slug>.md with its date ({date}-...)")
+    elif date and named is not None and named.group(0) != date:
+        out.append(f"{label}: the file name date {named.group(0)} differs from date: {date}: make them match")
+    return out, m
 
 
 def main():
@@ -157,11 +183,20 @@ def main():
         for target in set(re.findall(r"\]\(([^)#\s]+\.md)\)", text)):
             if not re.match(r"[a-z]+:", target) and not (base / target).exists():
                 out.append(f"{src}: link to {target} is broken: fix or remove the line")
+    fdir = mem / "friction"
+    entries = sorted(p for p in fdir.glob("*.md")
+                     if not p.name.startswith("_") and p.name != "README.md") if fdir.is_dir() else []
+    nopen = 0
+    for p in entries:
+        problems, m = friction_problems(p)
+        out += problems
+        nopen += bool(m and (m.get("status") or "").strip() == "open")
     for line in out:
         print("FIX", line)
     print(f"{len(notes)} notes, {len(topics)} topic pages, MEMORY.md {len(itext.splitlines())} lines, "
           f"NOW.md {len(now.read_text().splitlines()) if now.exists() else 0} lines/{len(now.read_bytes()) if now.exists() else 0} bytes, "
-          f"LATER.md {len(later.read_text().splitlines()) if later.exists() else 0} lines, {len(out)} to fix")
+          f"LATER.md {len(later.read_text().splitlines()) if later.exists() else 0} lines, "
+          f"{len(entries)} friction entries ({nopen} open), {len(out)} to fix")
     return 1 if out else 0
 
 

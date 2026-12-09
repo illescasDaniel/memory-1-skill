@@ -1,11 +1,11 @@
 ---
 name: memory-1
-description: Keep a portable, git-tracked memory of what the code cannot tell a future session (what we are doing and what is next, decisions and why, reversals, user preferences, incidents) as a short status file plus one-fact Markdown notes with dates and supersession, and an optional archive of condensed session transcripts. Use at session start, when the user asks why the code is the way it is or what was decided before, after a decision or reversal, when the user states a preference or corrects you, after an incident is resolved, before ending a session, and when asked to set up memory or export past sessions. Not for project documentation, rules the agent must always follow (AGENTS.md or CLAUDE.md), or secrets.
+description: Keep a portable, git-tracked memory of what the code cannot tell a future session (what we are doing and what is next, decisions and why, reversals, user preferences, incidents, friction that slowed agents down) as a short status file plus one-fact Markdown notes with dates and supersession, and an optional archive of condensed session transcripts. Use at session start, when the user asks why the code is the way it is or what was decided before, after a decision or reversal, when the user states a preference or corrects you, after an incident is resolved, when a test, tool or documented command is very slow, flaky, broken or misleading, before ending a session, and when asked to set up memory or export past sessions. Not for project documentation, rules the agent must always follow (AGENTS.md or CLAUDE.md), or secrets.
 license: MIT
 metadata:
   author: Daniel Illescas Romero <illescas.daniel@protonmail.com>
-  version: "1.4.0"
-  tags: [memory, notes, decisions, sessions]
+  version: "1.5.0"
+  tags: [memory, notes, decisions, sessions, friction]
 ---
 
 # memory-1
@@ -23,6 +23,7 @@ memory/
   MEMORY.md              index: one line per note (small memory) or one line per topic page (large memory)
   notes/<slug>.md        one fact per file, dated, with status and supersession links
   topics/<topic>.md      optional wiki page per subject: summary, how it evolved, links to its notes (see Growing)
+  friction/<entry>.md    optional: one problem that slowed an agent down (slow or flaky test, broken command), to fix later (not read at session start)
   sessions/              optional, local only (git-ignored): condensed transcripts of past sessions (exported, redacted)
   sessions/INDEX.md      one line per session: date, file, what it was about (also local, never committed)
   .gitignore             one line, `/sessions`: keeps the archive out of git
@@ -48,7 +49,8 @@ memory/
    While setting up, look for an existing project memory: a `memory/` folder in another layout, `memory-bank/`,
    `.agemem/`, notes or status files, memory sections in `AGENTS.md` or `CLAUDE.md`. If you find one, tell the user what
    it is and propose a migration: current status to `NOW.md`, open items to `LATER.md`, each durable fact or decision to
-   a note with its original date, then the index. Keep the old files until the user confirms they can be removed.
+   a note with its original date, then the index. A memory-bank `friction/` folder moves as-is to `memory/friction/`.
+   Keep the old files until the user confirms they can be removed.
 2. When the user says "continue" or "where were we", answer from `NOW.md` (checked against git), then the notes.
 3. Open individual notes only when the task touches them. For history questions, read the topic page if there is
    one, then search `memory/notes/` and `memory/sessions/` with grep before answering. Topic pages summarise: take
@@ -66,7 +68,8 @@ Save what a future session cannot derive from the code or `git log`:
 - **context**: who, why or when facts about the project that are not in the repository.
 
 Do not save in notes: what the code, tests or docs already say; git history; work in progress, current status or next
-steps (they go in `NOW.md`); secrets.
+steps (they go in `NOW.md`); problems with the project's tests, tools or docs that someone should fix (they go in
+`memory/friction/`); secrets.
 
 ## NOW.md: what we are doing and what is next
 
@@ -169,6 +172,52 @@ most 8.
 - **Mark what the user keeps:** add `(kept YYYY-MM-DD)` with today's date at the end of each `(User)` line they keep,
   and leave its first date alone. The 30 days then count from the newest `kept` date; when asked again, update that
   date. Example: `- 2026-10-29 (User) Decide whether Linux arm64 gets a build. (kept 2026-12-08)`.
+
+## friction/: what slowed you down, to fix later
+
+A maintenance backlog of problems in the project's tooling that cost agent time: a test suite that takes minutes, a
+flaky test, a command in `AGENTS.md` or the README that fails, a tool that returns wrong or missing results, a doc that
+misleads, a step that needs a workaround. It is not read at session start and has no lines in `MEMORY.md`.
+
+- **When a command or test fails, hangs or is slow, grep `memory/friction/` for it first**: an entry may already hold
+  the workaround.
+- **Log it when it happens, then keep working.** One small file per problem, `memory/friction/YYYY-MM-DD-<slug>.md`
+  (create the folder with the first entry). Fixing it is not part of the current task unless the user says so.
+- **Seen before?** If an entry covers it, append a dated line to that entry instead of adding a file:
+  `- 2026-12-09 seen again: 9 minutes this time, timed out in CI`. Repeats are what make an entry worth fixing.
+- **Log:** a test or build much slower than the change needs, a test that fails then passes with no change, a
+  documented command that fails or is wrong, a tool with wrong, missing or silently stale output, a doc that sent you
+  the wrong way. **Do not log** your own mistakes, a one-off network blip, or a problem you fixed as part of the task.
+- **Enough to reproduce:** the exact command, the time it took or how often it fails, the error. No secrets or tokens;
+  write `~/` instead of your home folder.
+
+```markdown
+---
+date: 2026-12-09
+area: tests
+severity: slow
+status: open
+---
+
+**Call:** `make test` (the command in AGENTS.md)
+**Expected:** a run of a few seconds for a one-file change
+**Got:** 6 min 40 s; `tests/e2e/` starts a browser for every test and no target runs a single file
+**Workaround:** `pytest tests/unit/test_parser.py -q` (2 s), then the full suite once before committing
+**Idea:** add `make test-unit` and document it in AGENTS.md
+```
+
+- `severity`: `slow`, `flaky`, `broken`, `wrong-result`, `confusing`, `missing-feature` or `blocked`. `area`: a short
+  word for where it lives (`tests`, `build`, `docs`, `ci`, a tool name).
+- `status`: `open`, `fixed (<commit, PR or branch>)` or `wontfix (<why>)`. When it is fixed, change the status and keep
+  the file, so a regression is recognised. Later news (an upstream release, a better workaround) goes in a dated line
+  at the end.
+- **Friction or a gotcha note?** A gotcha is a trap that every future session must know to work in this project; it
+  stays true until the code changes. Friction is a defect someone should fix in a test, tool or doc. When the fix is a
+  line in `AGENTS.md`, `CLAUDE.md` or the README (a wrong command), log the entry and propose the fix to the user; do
+  not edit their rules silently. A problem that blocks the current work also goes in `NOW.md` under Open questions.
+- **Raise it.** At the end of a session that added or updated entries, name them to the user in one line. When the user
+  plans maintenance or asks what is pending or what slows agents down, list the open ones:
+  `grep -l '^status: open' memory/friction/*.md`.
 
 ## How to write a note
 
@@ -289,9 +338,11 @@ and add the `/sessions` rule to `memory/.gitignore`; the old copies stay in git 
 Before finishing a session in which work happened (when the user says thanks, stop, that's all, or the task is done):
 rewrite `NOW.md`, write or supersede the notes, update `MEMORY.md` and any affected topic page, and, if the archive
 is used, export the session and add its `INDEX.md` line. Keep edits small; do not rewrite notes that did not change.
+If the session added or updated `friction/` entries, name them to the user in one line.
 
 Then run the check and do what each `FIX` line says (it reports a `NOW.md` (or `status/` page), `LATER.md` or index that grew past its limit, notes
-missing from the index, and broken supersession links):
+missing from the index, broken supersession links, and `friction/` entries with a missing field, a status outside
+`open` / `fixed (...)` / `wontfix (...)`, or a file name date that differs from `date:`; open entries are not a problem):
 
 ```bash
 python3 <skill dir>/scripts/memory_check.py --memory memory
@@ -310,7 +361,7 @@ Run them with `python3 <skill dir>/scripts/<name>`.
 
 | Script | Purpose | Main arguments |
 | --- | --- | --- |
-| `memory_check.py` | Check the memory folder: size limits, index coverage, supersession links; prints `FIX` lines | `--memory DIR` (default `memory`) |
+| `memory_check.py` | Check the memory folder: size limits, index coverage, supersession links, friction entry format; prints `FIX` lines and the open friction count | `--memory DIR` (default `memory`) |
 | `export_sessions.py` | Export condensed, redacted transcripts of this project's past sessions | `--project DIR`, `--out DIR`, `--since YYYY-MM-DD`, `--max-chars N`, `--claude-dir DIR` (repeatable), `--dry-run` |
 
 ## Examples
@@ -319,6 +370,9 @@ Run them with `python3 <skill dir>/scripts/<name>`.
 - "We chose SQLite over Postgres because we run one node": grep the notes, then write a dated `decision` note and its
   index line; if it reverses an earlier note, supersede that note.
 - "Why are retries capped at 3?": search `MEMORY.md` and `memory/notes/`, answer from the note, and cite it.
+- `npm test` from `AGENTS.md` fails with "missing script": grep `memory/friction/`, log a dated `broken` entry with
+  the command that worked instead, keep working, then tell the user and propose the one-line `AGENTS.md` fix.
+- "What slows the agents down?": list the open entries in `memory/friction/`, most repeated first.
 
 ## Requirements
 

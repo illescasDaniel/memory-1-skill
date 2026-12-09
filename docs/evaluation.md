@@ -1,8 +1,23 @@
 # Evaluation
 
+## Recheck for 1.5.0 (friction log): 9 December 2026
+
+On the 1.5.0 skill files (the `friction/` log), SkillEvaluator 0.9.0's keyless quality check gave **A, 91.2/100**:
+correctness 85, discoverability 95, reliability 100 and efficiency 85. The 1.4.0 files score the same 91.2 in the
+same run, so adding the friction log did not change the score. The 2.3-point drop from the 93.5 below happened
+between `a141c5a` and 1.4.0, which added the `NOW.md` and `LATER.md` rules. Efficiency went from 100 to 85 because
+SKILL.md grew past the checker's 5,000-token estimate: about 5,600 tokens at 1.4.0 and 6,700 at 1.5.0. The other
+quality notes are the generic ones listed below.
+
+`tier1 --no-llm` passed 10 checks, with one not applicable (dependency audit). The embedded SkillSpector scan did not
+complete: it "did not return valid JSON", even with `UV_PYTHON=3.13`. The same SkillSpector 2.13.3 wheel, run
+standalone with `--no-llm`, reported **22/100, medium risk / caution**. It found the same 3 findings as before: no
+declared tool scope, session persistence (by design), and a `subprocess` call (fixed, read-only `git` commands). No
+LLM rubric, Tier 2 or Tier 3 was run.
+
 ## Independent recheck: 17 November 2026
 
-At skill revision `a141c5a` (identical skill files at the current repository HEAD), SkillEvaluator 0.9.0's keyless quality check reproduced **A, 93.5/100**: correctness 85, discoverability 95, reliability 100 and efficiency 100. These are static heuristics, not a measurement of agent performance. Tier 1 passed 11 applicable checks, with one not applicable, using SkillSpector 2.13.3 on Python 3.13. The standalone keyless security scan reported **medium risk / caution** (22); analysis was partial. The prior LLM-reviewed results below are from an earlier revision and are not directly comparable.
+At skill revision `a141c5a`, SkillEvaluator 0.9.0's keyless quality check reproduced **A, 93.5/100**: correctness 85, discoverability 95, reliability 100 and efficiency 100. These are static heuristics, not a measurement of agent performance. Tier 1 passed 11 applicable checks, with one not applicable, using SkillSpector 2.13.3 on Python 3.13. The standalone keyless security scan reported **medium risk / caution** (22); analysis was partial. The prior LLM-reviewed results below are from an earlier revision and are not directly comparable.
 
 Tier 3 was attempted previously: the docs-1 starter ran against an empty workspace and is not a meaningful evaluation; the full docs-1 run hit exhausted API credit, and the memory-1 run stopped before attempts. Neither produced a valid result. The earlier LLM rubric and review used OpenAI models and were not rerun in this keyless recheck.
 

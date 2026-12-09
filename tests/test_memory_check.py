@@ -194,6 +194,37 @@ class MemoryCheckTests(unittest.TestCase):
         self.assertEqual(mc.later_date("- 2026-10-29 x (kept 2026-11-20) (kept 2026-11-02)").isoformat(), "2026-11-20")
         self.assertIsNone(mc.later_date("- no date"))
 
+    def friction(self, name, date="2026-12-01", severity="slow", status="open"):
+        (self.mem / "friction").mkdir(exist_ok=True)
+        (self.mem / "friction" / name).write_text(
+            f"---\ndate: {date}\narea: tests\nseverity: {severity}\nstatus: {status}\n---\n\n**Call:** make test\n")
+
+    def test_open_friction_is_a_backlog_not_a_problem(self):
+        self.friction("2026-12-01-slow-tests.md")
+        self.friction("2026-12-02-flaky-login.md", date="2026-12-02", severity="flaky", status="fixed (1a2b3c4)")
+        self.friction("2026-12-03-old-docs.md", date="2026-12-03", severity="confusing", status="wontfix (docs are generated)")
+        (self.mem / "friction" / "README.md").write_text("status: open | fixed (<commit>)\n")  # older setups keep one
+        (self.mem / "friction" / "_example.md").write_text("junk")
+        code, out = run(self.mem)
+        self.assertEqual(code, 0, out)
+        self.assertIn("3 friction entries (1 open)", out)
+
+    def test_friction_format_problems(self):
+        self.friction("2026-12-01-a.md", status="open | fixed (<commit or PR>) | wontfix (<why>)")
+        self.friction("2026-12-01-b.md", severity="slow | flaky", status="fixed")
+        self.friction("2026-11-30-c.md", status="done")
+        self.friction("d.md")
+        (self.mem / "friction" / "2026-12-01-e.md").write_text("no frontmatter\n")
+        code, out = run(self.mem)
+        self.assertEqual(code, 1)
+        self.assertIn("friction/2026-12-01-a.md: status 'open | fixed", out)
+        self.assertIn("friction/2026-12-01-b.md: severity is still the template text", out)
+        self.assertIn("friction/2026-12-01-b.md: status 'fixed' is not", out)
+        self.assertIn("friction/2026-11-30-c.md: status 'done' is not", out)
+        self.assertIn("friction/2026-11-30-c.md: the file name date 2026-11-30 differs", out)
+        self.assertIn("friction/d.md: name it YYYY-MM-DD-<slug>.md", out)
+        self.assertIn("friction/2026-12-01-e.md: no frontmatter", out)
+
     def test_shipped_templates_pass(self):
         mem = self.tmp / "tpl"
         shutil.copytree(SKILL / "templates", mem)

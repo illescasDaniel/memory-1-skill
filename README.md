@@ -20,7 +20,7 @@ Portable project memory for AI coding agents, stored as Markdown in your reposit
 
 <img alt="memory-1 workflow: read project memory, capture decisions, and update notes" src="assets/infographic.png" height="350">
 
-At session start the agent reads the status and index. As work progresses it records decisions and preferences, then updates the status before finishing.
+At session start the agent reads the status and index. As work progresses it records decisions and preferences, logs anything that slowed it down (slow or flaky tests, broken commands, misleading docs), then updates the status before finishing.
 
 | In `memory/` | Purpose |
 | --- | --- |
@@ -29,6 +29,7 @@ At session start the agent reads the status and index. As work progresses it rec
 | 📝 `notes/` | One dated fact or decision per file |
 | 🧭 `topics/` | Optional topic pages for larger memories |
 | 📌 `LATER.md` | Open items and follow-up suggestions |
+| 🧱 `friction/` | One file per problem that slowed an agent down (slow or flaky tests, broken commands, misleading docs), with the workaround; a backlog to fix later |
 | 🗄️ `sessions/` | Optional, local-only session digests; git-ignored |
 
 <details>
@@ -84,7 +85,11 @@ For agents that do not load skills, or to make the session-start read guaranteed
 Project memory lives in `memory/`. At session start read `memory/NOW.md` (check it against git) and `memory/MEMORY.md`. Code at HEAD wins for current behaviour;
 notes win for why, history and preferences; a `superseded` note is history, not the current answer. For detail, open
 the note's `source` session in `memory/sessions/` or grep there. Save decisions (with why), reversals (new note that
-supersedes the old), preferences and incidents as one-fact notes. Before ending a session in which work happened,
+supersedes the old), preferences and incidents as one-fact notes. When a test, tool or documented command is very slow,
+flaky, broken or misleading, grep `memory/friction/` for it and keep working after logging it: add a dated line to the
+matching entry, or create `memory/friction/YYYY-MM-DD-<slug>.md` with frontmatter `date`, `area`, `severity` (slow,
+flaky, broken, wrong-result, confusing, missing-feature or blocked) and `status: open`, then **Call**, **Expected**,
+**Got** and **Workaround** lines. Before ending a session in which work happened,
 rewrite `memory/NOW.md` from scratch (current work, the last 3 outcomes as one line each, next steps with the user's next step first, max 40 lines / 3 KB, no finished work or dated log). Full protocol: the `memory-1` skill.
 ```
 
@@ -97,8 +102,8 @@ python3 path/to/skills/memory-1/scripts/export_sessions.py --project .
 In a git worktree it collects the sessions of every worktree of the repository into the main checkout's
 `memory/sessions` and links the worktree's `memory/sessions` to it when it can.
 
-Check the memory folder (sizes, notes missing from the index, broken supersession links); the skill runs it at the end
-of a session:
+Check the memory folder (sizes, notes missing from the index, broken supersession links, malformed friction entries;
+it also counts open friction entries); the skill runs it at the end of a session:
 
 ```bash
 python3 path/to/skills/memory-1/scripts/memory_check.py --memory memory
@@ -121,9 +126,9 @@ database is skipped with a note.
 
 ## Evaluation
 
-[![NVIDIA SkillEvaluator quality A, 93.5 out of 100; keyless security scan medium risk](assets/evaluation.svg)](docs/evaluation.md)
+[![NVIDIA SkillEvaluator quality A, 91.2 out of 100; keyless security scan medium risk](assets/evaluation.svg)](docs/evaluation.md)
 
-The keyless [NVIDIA SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator) quality check gave **A, 93.5/100** on the revision checked on 2026-11-17. The latest keyless SkillSpector scan reported **medium risk / caution**; its findings and limits are in the evaluation details. Some checks apply to the preceding revision. Tier 3 was attempted, but produced no valid live-agent result.
+The keyless [NVIDIA SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator) quality check gave **A, 91.2/100** on 1.5.0 (2026-12-09); the score is unchanged by the friction log, and efficiency is 85 because SKILL.md is longer than the checker’s 5,000-token estimate. The keyless SkillSpector scan reported **medium risk / caution**; its findings and limits are in the evaluation details. Tier 3 was attempted, but produced no valid live-agent result.
 
 In a separate project benchmark, memory-1 scored **1.59/2**, close to searching raw session transcripts (**1.58/2**). This was one project and 30 questions, with the skill shaped on that project; it is not a general ranking. [Evaluation details](docs/evaluation.md) · [Benchmark method and results](docs/benchmark.md)
 

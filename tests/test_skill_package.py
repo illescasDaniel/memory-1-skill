@@ -15,13 +15,24 @@ class SkillPackageTests(unittest.TestCase):
         self.assertRegex(fm, r"(?m)^description: .{50,}")
         self.assertRegex(fm, r"(?m)^license: MIT$")
 
-    def test_description_is_valid_plain_yaml(self):
-        # a ": " inside an unquoted description made strict YAML parsers (npx skills) skip the skill in 1.5.1
+    def test_frontmatter_values_are_safe_plain_yaml(self):
+        # 1.5.1 shipped "description: ...session: a short ..."; strict YAML parsers (npx skills) skipped the skill
         fm = re.match(r"---\n(.*?)\n---\n", (SKILL / "SKILL.md").read_text(), re.S).group(1)
-        desc = re.search(r"(?m)^description: (.*)$", fm).group(1)
-        if not desc.startswith(('"', "'")):
-            self.assertNotIn(": ", desc)
-            self.assertNotIn(" #", desc)
+        for line in fm.splitlines():
+            m = re.match(r"^ *(?:- )?[\w-]+: (.+)$", line)
+            if not m or m.group(1)[0] in "\"'[{":  # quoted or flow values are left to the npx check in CI
+                continue
+            value = m.group(1)
+            with self.subTest(line=line[:50]):
+                self.assertNotIn(": ", value)
+                self.assertNotIn(" #", value)
+                self.assertNotIn("\t", value)
+                self.assertFalse(value.endswith(":"))
+                self.assertNotIn(value[0], "&*!|>%@`")
+
+    def test_description_length(self):
+        desc = re.search(r"(?m)^description: (.*)$", (SKILL / "SKILL.md").read_text()).group(1)
+        self.assertLessEqual(len(desc), 1024)  # agentskills.io limit
 
     def test_referenced_files_exist(self):
         text = (SKILL / "SKILL.md").read_text()

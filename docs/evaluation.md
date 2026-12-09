@@ -10,6 +10,8 @@ which is about 4,970 estimated tokens, under the checker's 5,000.
 SkillEvaluator 0.9.0's keyless quality check gave **A, 96.5/100**: correctness 90, discoverability 100, reliability
 100 and efficiency 100. The only remaining note is the generic `run_script()` one.
 
+1.5.2 changed only the description's wording (`: ` became `, namely`, 625 characters), because the 1.5.1 frontmatter was not valid YAML and `npx skills` skipped the skill; the score was not rerun.
+
 The standalone SkillSpector 2.13.3 scan (`--no-llm`) reported **9/100, low severity, recommendation caution**. It had
 one finding, the `subprocess` call: fixed, read-only `git` commands, as reviewed before. The "no declared tool scope"
 and "session persistence" findings from 1.5.0 no longer fire.

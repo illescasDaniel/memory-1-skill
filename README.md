@@ -138,7 +138,7 @@ In a separate project benchmark, memory-1 scored **1.59/2**, close to searching 
 python3 -m unittest discover -s tests -v
 ```
 
-The free, standard-library tests exercise the scripts using temporary fixtures. They require no API key and live outside the installable skill folder. They do not measure whether an agent follows the skill. See the [CI workflow](.github/workflows/ci.yml) for the test matrix.
+The free, standard-library tests exercise the scripts using temporary fixtures. They require no API key and live outside the installable skill folder. They do not measure whether an agent follows the skill. See the [CI workflow](.github/workflows/ci.yml) for the test matrix. CI also runs `npx skills add . --list` to check that the skill still parses and installs.
 
 ## License
 

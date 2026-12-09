@@ -15,6 +15,14 @@ class SkillPackageTests(unittest.TestCase):
         self.assertRegex(fm, r"(?m)^description: .{50,}")
         self.assertRegex(fm, r"(?m)^license: MIT$")
 
+    def test_description_is_valid_plain_yaml(self):
+        # a ": " inside an unquoted description made strict YAML parsers (npx skills) skip the skill in 1.5.1
+        fm = re.match(r"---\n(.*?)\n---\n", (SKILL / "SKILL.md").read_text(), re.S).group(1)
+        desc = re.search(r"(?m)^description: (.*)$", fm).group(1)
+        if not desc.startswith(('"', "'")):
+            self.assertNotIn(": ", desc)
+            self.assertNotIn(" #", desc)
+
     def test_referenced_files_exist(self):
         text = (SKILL / "SKILL.md").read_text()
         for rel in set(re.findall(r"\b((?:scripts|templates|references)/[\w./-]+\.(?:py|md))", text)):

@@ -1,10 +1,10 @@
 ---
 name: memory-1
-description: Portable, git-tracked project memory for what the code cannot tell the next session: a short status file, one-fact notes (decisions, reversals, preferences, incidents) with dates and supersession, a friction log of what slowed agents down, and optional session transcripts. Use at session start and end, when asked why the code is the way it is or what was decided before, after a decision, reversal, correction or incident, when a test, tool or documented command is slow, flaky, broken or misleading, and to set up memory or export sessions. Not for project docs, always-on rules (AGENTS.md or CLAUDE.md) or secrets.
+description: Portable, git-tracked project memory for what the code cannot tell the next session, namely a short status file, one-fact notes (decisions, reversals, preferences, incidents) with dates and supersession, a friction log of what slowed agents down, and optional session transcripts. Use at session start and end, when asked why the code is the way it is or what was decided before, after a decision, reversal, correction or incident, when a test, tool or documented command is slow, flaky, broken or misleading, and to set up memory or export sessions. Not for project docs, always-on rules (AGENTS.md or CLAUDE.md) or secrets.
 license: MIT
 metadata:
   author: Daniel Illescas Romero <illescas.daniel@protonmail.com>
-  version: "1.5.1"
+  version: "1.5.2"
   tags: [memory, notes, decisions, sessions, friction]
 ---
 

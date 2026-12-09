@@ -1,5 +1,19 @@
 # Evaluation
 
+## Recheck for 1.5.1 (shorter SKILL.md): 9 December 2026
+
+1.5.1 moved the topic-page format and the session-archive details (arguments, limits and errors) into
+`references/topic-pages.md` and `references/session-archive.md`, which SKILL.md links. It also tightened the rest of
+SKILL.md and shortened the description, from 830 to 618 characters. SKILL.md went from 26,757 to 19,877 characters,
+which is about 4,970 estimated tokens, under the checker's 5,000.
+
+SkillEvaluator 0.9.0's keyless quality check gave **A, 96.5/100**: correctness 90, discoverability 100, reliability
+100 and efficiency 100. The only remaining note is the generic `run_script()` one.
+
+The standalone SkillSpector 2.13.3 scan (`--no-llm`) reported **9/100, low severity, recommendation caution**. It had
+one finding, the `subprocess` call: fixed, read-only `git` commands, as reviewed before. The "no declared tool scope"
+and "session persistence" findings from 1.5.0 no longer fire.
+
 ## Recheck for 1.5.0 (friction log): 9 December 2026
 
 On the 1.5.0 skill files (the `friction/` log), SkillEvaluator 0.9.0's keyless quality check gave **A, 91.2/100**:

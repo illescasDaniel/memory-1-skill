@@ -126,9 +126,9 @@ database is skipped with a note.
 
 ## Evaluation
 
-[![NVIDIA SkillEvaluator quality A, 91.2 out of 100; keyless security scan medium risk](assets/evaluation.svg)](docs/evaluation.md)
+[![NVIDIA SkillEvaluator quality A, 96.5 out of 100; keyless security scan low risk](assets/evaluation.svg)](docs/evaluation.md)
 
-The keyless [NVIDIA SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator) quality check gave **A, 91.2/100** on 1.5.0 (2026-12-09); the score is unchanged by the friction log, and efficiency is 85 because SKILL.md is longer than the checker’s 5,000-token estimate. The keyless SkillSpector scan reported **medium risk / caution**; its findings and limits are in the evaluation details. Tier 3 was attempted, but produced no valid live-agent result.
+The keyless [NVIDIA SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator) quality check gave **A, 96.5/100** on 1.5.1 (2026-12-09), after SKILL.md was cut under the checker’s 5,000-token estimate. The keyless SkillSpector scan reported **low risk (9/100) / caution**; its findings and limits are in the evaluation details. Tier 3 was attempted, but produced no valid live-agent result.
 
 In a separate project benchmark, memory-1 scored **1.59/2**, close to searching raw session transcripts (**1.58/2**). This was one project and 30 questions, with the skill shaped on that project; it is not a general ranking. [Evaluation details](docs/evaluation.md) · [Benchmark method and results](docs/benchmark.md)
 

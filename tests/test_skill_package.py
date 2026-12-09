@@ -17,9 +17,13 @@ class SkillPackageTests(unittest.TestCase):
 
     def test_referenced_files_exist(self):
         text = (SKILL / "SKILL.md").read_text()
-        for rel in set(re.findall(r"\b((?:scripts|templates)/[\w./-]+\.(?:py|md))", text)):
+        for rel in set(re.findall(r"\b((?:scripts|templates|references)/[\w./-]+\.(?:py|md))", text)):
             with self.subTest(rel):
                 self.assertTrue((SKILL / rel).exists(), rel)
+
+    def test_skill_md_fits_token_budget(self):
+        # SkillEvaluator deducts 15 efficiency points past 5,000 tokens (characters / 4); move detail to references/
+        self.assertLessEqual(len((SKILL / "SKILL.md").read_text(encoding="utf-8")), 20000)
 
     def test_scripts_compile(self):
         for p in (SKILL / "scripts").glob("*.py"):

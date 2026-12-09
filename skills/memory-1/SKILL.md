@@ -1,10 +1,10 @@
 ---
 name: memory-1
-description: Keep a portable, git-tracked memory of what the code cannot tell a future session (what we are doing and what is next, decisions and why, reversals, user preferences, incidents, friction that slowed agents down) as a short status file plus one-fact Markdown notes with dates and supersession, and an optional archive of condensed session transcripts. Use at session start, when the user asks why the code is the way it is or what was decided before, after a decision or reversal, when the user states a preference or corrects you, after an incident is resolved, when a test, tool or documented command is very slow, flaky, broken or misleading, before ending a session, and when asked to set up memory or export past sessions. Not for project documentation, rules the agent must always follow (AGENTS.md or CLAUDE.md), or secrets.
+description: Portable, git-tracked project memory for what the code cannot tell the next session: a short status file, one-fact notes (decisions, reversals, preferences, incidents) with dates and supersession, a friction log of what slowed agents down, and optional session transcripts. Use at session start and end, when asked why the code is the way it is or what was decided before, after a decision, reversal, correction or incident, when a test, tool or documented command is slow, flaky, broken or misleading, and to set up memory or export sessions. Not for project docs, always-on rules (AGENTS.md or CLAUDE.md) or secrets.
 license: MIT
 metadata:
   author: Daniel Illescas Romero <illescas.daniel@protonmail.com>
-  version: "1.5.0"
+  version: "1.5.1"
   tags: [memory, notes, decisions, sessions, friction]
 ---
 
@@ -17,28 +17,28 @@ Cursor, others). No service and no database: `grep` is the search engine.
 
 ```
 memory/
-  NOW.md                 status: what we are doing, what is next, open questions; at most 40 lines / 3 KB, rewritten never appended
-  status/<workstream>.md optional: status of a parked workstream when one repo hosts several (not read at session start)
-  LATER.md               optional: open items that are not next, one line each (not read at session start)
+  NOW.md                 status: doing, done recently, next, open questions; at most 40 lines / 3 KB, rewritten
+  status/<workstream>.md optional: status of a parked workstream (not read at session start)
+  LATER.md               optional: open items that are not next (not read at session start)
   MEMORY.md              index: one line per note (small memory) or one line per topic page (large memory)
   notes/<slug>.md        one fact per file, dated, with status and supersession links
-  topics/<topic>.md      optional wiki page per subject: summary, how it evolved, links to its notes (see Growing)
-  friction/<entry>.md    optional: one problem that slowed an agent down (slow or flaky test, broken command), to fix later (not read at session start)
-  sessions/              optional, local only (git-ignored): condensed transcripts of past sessions (exported, redacted)
-  sessions/INDEX.md      one line per session: date, file, what it was about (also local, never committed)
+  topics/<topic>.md      optional page per subject linking its notes (see Growing)
+  friction/<entry>.md    optional: one problem that slowed an agent down, to fix later (not read at session start)
+  sessions/              optional, local only (git-ignored): condensed, redacted transcripts of past sessions
+  sessions/INDEX.md      one line per session: date, file, what it was about (also local)
   .gitignore             one line, `/sessions`: keeps the archive out of git
 ```
 
 ## How to trust what you read
 
-- **Code and config at HEAD win** for what the code does today. If a note says otherwise, the note is stale: say so,
-  answer from the code, and fix or supersede the note.
-- **Notes win** for why something is the way it is, what was decided before, what the user prefers, and what happened.
-  The code cannot confirm these, so do not discount a note because the repository does not mention it.
-- **The newest current note wins** between notes. A note with `status: superseded` is history: use it to answer "what
-  did we decide before / what changed", never as the current answer.
-- **Sessions hold the detail.** A note is a summary; when you need exact numbers, names, commands or the sequence of
-  events, open the session file named in the note's `source`, or search `memory/sessions/` directly.
+- **Code and config at HEAD win** for what the code does today. If a note disagrees, it is stale: say so, answer from
+  the code, and fix or supersede the note.
+- **Notes win** for why, what was decided before, what the user prefers and what happened; do not discount a note
+  because the repository does not mention it.
+- **The newest current note wins.** A `superseded` note is history: it answers "what did we decide before", never
+  what is current.
+- **Sessions hold the detail**: for exact numbers, names, commands or sequence, open the note's `source` session or
+  grep `memory/sessions/`.
 
 ## Session start
 
@@ -49,7 +49,7 @@ memory/
    While setting up, look for an existing project memory: a `memory/` folder in another layout, `memory-bank/`,
    `.agemem/`, notes or status files, memory sections in `AGENTS.md` or `CLAUDE.md`. If you find one, tell the user what
    it is and propose a migration: current status to `NOW.md`, open items to `LATER.md`, each durable fact or decision to
-   a note with its original date, then the index. A memory-bank `friction/` folder moves as-is to `memory/friction/`.
+   a note with its original date, then the index. A memory-bank `friction/` folder moves to `memory/friction/` (add frontmatter where missing).
    Keep the old files until the user confirms they can be removed.
 2. When the user says "continue" or "where were we", answer from `NOW.md` (checked against git), then the notes.
 3. Open individual notes only when the task touches them. For history questions, read the topic page if there is
@@ -67,20 +67,17 @@ Save what a future session cannot derive from the code or `git log`:
 - **gotcha**: a non-obvious constraint or trap in tools, libraries or the environment.
 - **context**: who, why or when facts about the project that are not in the repository.
 
-Do not save in notes: what the code, tests or docs already say; git history; work in progress, current status or next
-steps (they go in `NOW.md`); problems with the project's tests, tools or docs that someone should fix (they go in
-`memory/friction/`); secrets.
+Not in notes: what the code, tests or docs say; git history; current status and next steps (`NOW.md`); defects in
+tests, tools or docs to fix (`memory/friction/`); secrets.
 
 ## NOW.md: what we are doing and what is next
 
 NOW.md is read at the start of every session, so its size is paid every session. Keep it to **40 lines and 3,000 bytes
-at most** (lines at most 200 characters), small enough that the next agent gets the picture in half a minute. Line
-counts alone are not enough: a few huge paragraphs pass a line limit, so the byte limit is the one that counts.
+at most** (lines at most 200 characters); the byte limit is the one that counts.
 
-It is a snapshot of *now*, not a log. Rewrite it from scratch each time: read the old text, then write a new file that
-holds only what is true and useful today. Never append to the previous text, add a dated paragraph, or keep an
-"Earlier:" trail. A good test for every line: *would the next session act differently if this line were missing?* If
-not, delete it.
+It is a snapshot of *now*, not a log. Rewrite it from scratch each time with only what is true and useful today: never
+append, add a dated paragraph or keep an "Earlier:" trail. Test every line: *would the next session act differently
+if it were missing?* If not, delete it.
 
 ```markdown
 # Now
@@ -96,37 +93,25 @@ Settings screen: moving the in-app help pages to the native WebView.
 - Does Android 9 need the AndroidX WebKit fallback? Waiting for the user.
 ```
 
-- Write it whenever the plan changes and always before ending a session in which work happened, even if the user did
-  not ask. A session that ends without updating `NOW.md` leaves the next agent guessing.
+- Write it whenever the plan changes and always before ending a session in which work happened, even unasked.
 - `Next` starts with the next step the user named, in their words; your own follow-ups go after it, marked as yours.
-- Name decisions only by linking their note; the reason lives in the note, not here.
-- Sections, each with a cap: `Updated` names one session; `Doing` is the current step only (up to 12 lines, usually 3
-  to 5); `Done recently` is a rolling window (see below); `Next` has at most 7 items; `Open questions / blocked` is
-  short; no other sections.
-- **`Done recently` is the handoff of what just landed**, because the next agent will not read `git log` unprompted.
-  Keep it as a rolling window of the **last 3 outcomes, newest first, one line each (at most 160 characters)**, and
-  write each as: the outcome, where it lives (short commit hash or note link), and what the next session should do
-  or avoid because of it. Example: `- Published 0.4.0 to PyPI (1a2b3c4); the release workflow passed, nothing left to
-  publish.` Add the new item on top; when a fourth would make it exceed 3, delete the oldest (its durable facts
-  should already be a note; if not, write the note first). It is not a log: no dates (the commit says when), no
-  steps taken, no failed attempts (a failure with a lesson is a `gotcha` or `incident` note), no "worked on" lines
-  without a result. Include things `git log` cannot show: what was run, published, uploaded, deployed or left
-  unpushed, and what a check found. An item that is obvious from the code or has no consequence for what comes next
-  does not belong. An empty section is fine.
-- Do not put in it: finished work, version-by-version history ("v3, then v4, now v5": only the current version),
-  dated entries, file inventories, command recipes, how something was built (that is the project's docs or a note).
-  Where the detail has a home, link it: `Doing: see projects/x/README.md`.
-- **Several workstreams in one repo** (e.g. one video per folder): `Doing` names the one workstream that is active. Each
-  other workstream that is waiting or parked gets one line in `Next` or `Open questions`, and, if it needs more than a
-  line, its own `memory/status/<workstream>.md` (a status page: same rewrite rule, at most 40 lines and 3,000 bytes,
-  not read at session start; open it when working on that workstream). Never keep a second workstream's status in
-  `NOW.md`.
-- When work finishes, remove it: its outcome is a commit, a note, or a deleted line, not a paragraph kept "for
-  context".
-- Open items that are not among the next steps go to `memory/LATER.md` (see below), not into extra sections here.
-- Run the check (see End of session) **immediately after writing `NOW.md`**, not only at the end: it flags a file over
-  the byte or line limit, over-long lines, a log of dated entries, and a long `Done recently`. Fix what it reports by
-  rewriting, not by squeezing text onto fewer lines.
+- Name decisions only by linking their note; the reason lives in the note.
+- Sections and caps: `Updated` names one session; `Doing` is the current step only (at most 12 lines, usually 3 to 5);
+  `Done recently` (below); `Next` at most 7 items; `Open questions / blocked` short; no other sections.
+- **`Done recently` is the handoff of what just landed**, since the next agent will not read `git log` unprompted: the
+  **last 3 outcomes, newest first, one line each (at most 160 characters)**: the outcome, where it lives (commit or
+  note link), and what the next session should do or avoid because of it, e.g. `- Published 0.4.0 to PyPI (1a2b3c4);
+  the release workflow passed, nothing left to publish.` Add on top and drop the oldest past 3 (write its note first
+  if it has durable facts). No dates, steps, failed attempts or "worked on" lines; do include what `git log` cannot
+  show (what was run, published, deployed or left unpushed, what a check found).
+- Do not put in it: finished work, version history ("v3, then v4, now v5"), dated entries, file inventories, command
+  recipes, how something was built. Where the detail has a home, link it.
+- **Several workstreams in one repo**: `Doing` names the active one. Each parked one gets one line in `Next` or `Open
+  questions` and, if it needs more, its own `memory/status/<workstream>.md` (same rules and limits, not read at session
+  start).
+- Open items that are not next go to `memory/LATER.md`, not into extra sections here.
+- Run the check (see End of session) **right after writing `NOW.md`**, and fix what it reports by rewriting, not by
+  squeezing text onto fewer lines.
 
 ## LATER.md: open items that are not next
 
@@ -147,49 +132,36 @@ It has two kinds of line. Under subject headings: **what the user owes** (`(User
 run, something they asked to do later). Under `## Suggestions`, always the last section: **your own follow-ups**, at
 most 8.
 
-- **What goes in:** something a person would actually act on later. A caveat about finished work ("not tried on a real
-  phone") belongs in that work's note, not here. Do not add "check that X finished" items for routine steps.
-- **One line per thing to do or decide, at most 240 characters.** Each line starts with a date. Say what to do and link
-  the note; the detail (versions, file names, what was tried) stays in the note. Before adding, look for a line asking
-  for the same action and extend it (as the device-test line above does), keeping its oldest date. Do not join separate
-  actions into one line to save lines: a line that needs "and" or ";" between two different actions is two items.
-- **Delete, do not keep:** lines that are done, and lines overtaken by events (a check on release 1.2 once 1.4 is out;
-  a question about code that was since rewritten). Git keeps the history.
-- **A suggestion must matter.** Add one only when skipping it has a cost you can name: a bug or failing check left in
-  place, a risk to data or security, something that will block or break a coming release. Say what to do and when
-  ("before the next release", "when touching the importer"), and why if the line does not make it obvious. No
-  nice-to-haves, no "could also", nothing the user already declined.
-- **Suggestions are raised, then settled.** When the work reaches a suggestion's moment (its subject is being changed,
-  the release is being prepared) or the user asks what is pending, tell the user about it. If they accept, it moves to
-  `NOW.md` Next or becomes a `(User)` line; if they decline, delete it and, when the reason is a preference, save a
-  note. A suggestion older than 30 days that was never raised is raised once at the next natural pause, then deleted
-  unless accepted. When there are more than 8, delete the ones with the lowest cost first.
-- **When the file passes 40 lines, prune in this order:** delete done and overtaken lines; merge lines that ask for the
-  same action; delete suggestions down to the 3 that matter most. Never silently delete a `(User)` line that is still
-  open: if `(User)` lines alone exceed the limit, or some are older than 30 days, list them to the user at the next
-  natural pause and ask which to keep, then delete the rest. If the user is not there, put that question first in
-  `NOW.md` under Open questions.
-- **Mark what the user keeps:** add `(kept YYYY-MM-DD)` with today's date at the end of each `(User)` line they keep,
-  and leave its first date alone. The 30 days then count from the newest `kept` date; when asked again, update that
-  date. Example: `- 2026-10-29 (User) Decide whether Linux arm64 gets a build. (kept 2026-12-08)`.
+- **What goes in:** something a person would actually act on later. A caveat about finished work belongs in that
+  work's note. No "check that X finished" items for routine steps.
+- **One line per thing to do or decide, at most 240 characters**, starting with a date. Say what to do and link the
+  note; the detail stays in the note. Extend a line that asks for the same action (keeping its oldest date) instead of
+  adding one, but never join two different actions into one line.
+- **Delete, do not keep:** lines that are done or overtaken by events. Git keeps the history.
+- **A suggestion must matter:** skipping it has a cost you can name (a bug or failing check left in place, a risk to
+  data or security, a coming release blocked). Say what to do and when. No nice-to-haves, nothing the user declined.
+- **Suggestions are raised, then settled.** Tell the user when the work reaches a suggestion's moment or they ask what
+  is pending. Accepted: move it to `NOW.md` Next or a `(User)` line. Declined: delete it (save a note if the reason is
+  a preference). One older than 30 days and never raised is raised once, then deleted unless accepted.
+- **Past 40 lines, prune:** delete done and overtaken lines, merge same-action lines, cut suggestions to the 3 that
+  matter most. Never silently delete an open `(User)` line: when they alone exceed the limit or are older than 30
+  days, ask the user which to keep (or put that question first under Open questions in `NOW.md`).
+- **Mark what the user keeps** with `(kept YYYY-MM-DD)` (today) at the end of the line, leaving its first date alone;
+  the 30 days count from the newest `kept` date: `- 2026-10-29 (User) Decide on an arm64 build. (kept 2026-12-08)`.
 
 ## friction/: what slowed you down, to fix later
 
 A maintenance backlog of problems in the project's tooling that cost agent time: a test suite that takes minutes, a
-flaky test, a command in `AGENTS.md` or the README that fails, a tool that returns wrong or missing results, a doc that
-misleads, a step that needs a workaround. It is not read at session start and has no lines in `MEMORY.md`.
+flaky test, a command in `AGENTS.md` or the README that fails, a tool with wrong or missing output, a misleading doc.
+It is not read at session start and has no lines in `MEMORY.md`.
 
-- **When a command or test fails, hangs or is slow, grep `memory/friction/` for it first**: an entry may already hold
-  the workaround.
-- **Log it when it happens, then keep working.** One small file per problem, `memory/friction/YYYY-MM-DD-<slug>.md`
-  (create the folder with the first entry). Fixing it is not part of the current task unless the user says so.
-- **Seen before?** If an entry covers it, append a dated line to that entry instead of adding a file:
-  `- 2026-12-09 seen again: 9 minutes this time, timed out in CI`. Repeats are what make an entry worth fixing.
-- **Log:** a test or build much slower than the change needs, a test that fails then passes with no change, a
-  documented command that fails or is wrong, a tool with wrong, missing or silently stale output, a doc that sent you
-  the wrong way. **Do not log** your own mistakes, a one-off network blip, or a problem you fixed as part of the task.
-- **Enough to reproduce:** the exact command, the time it took or how often it fails, the error. No secrets or tokens;
-  write `~/` instead of your home folder.
+- **When a command or test fails, hangs or is slow, grep `memory/friction/` for it first**: it may hold the workaround.
+- **Log it when it happens, then keep working.** One file per problem, `memory/friction/YYYY-MM-DD-<slug>.md` (create
+  the folder with the first entry). Fixing it is not part of the current task unless the user says so.
+- **Seen before?** Append a dated line to that entry instead: `- 2026-12-09 seen again: 9 min, timed out in CI`.
+  Repeats are what make an entry worth fixing.
+- **Do not log** your own mistakes, a one-off network blip, or a problem you fixed as part of the task.
+- **Enough to reproduce:** the exact command, the time or failure rate, the error. No secrets; `~/` for your home.
 
 ```markdown
 ---
@@ -208,13 +180,12 @@ status: open
 
 - `severity`: `slow`, `flaky`, `broken`, `wrong-result`, `confusing`, `missing-feature` or `blocked`. `area`: a short
   word for where it lives (`tests`, `build`, `docs`, `ci`, a tool name).
-- `status`: `open`, `fixed (<commit, PR or branch>)` or `wontfix (<why>)`. When it is fixed, change the status and keep
-  the file, so a regression is recognised. Later news (an upstream release, a better workaround) goes in a dated line
-  at the end.
-- **Friction or a gotcha note?** A gotcha is a trap that every future session must know to work in this project; it
-  stays true until the code changes. Friction is a defect someone should fix in a test, tool or doc. When the fix is a
-  line in `AGENTS.md`, `CLAUDE.md` or the README (a wrong command), log the entry and propose the fix to the user; do
-  not edit their rules silently. A problem that blocks the current work also goes in `NOW.md` under Open questions.
+- `status`: `open`, `fixed (<commit, PR or branch>)` or `wontfix (<why>)`. When fixed, change the status and keep the
+  file, so a regression is recognised. Later news goes in a dated line at the end.
+- **Friction or a gotcha note?** A gotcha is a trap every future session must know to work here. Friction is a defect
+  someone should fix in a test, tool or doc. When the fix is a line in `AGENTS.md`, `CLAUDE.md` or the README (a wrong
+  command), log the entry and propose the fix to the user; do not edit their rules silently. A problem that blocks the
+  current work also goes in `NOW.md` under Open questions.
 - **Raise it.** At the end of a session that added or updated entries, name them to the user in one line. When the user
   plans maintenance or asks what is pending or what slows agents down, list the open ones:
   `grep -l '^status: open' memory/friction/*.md`.
@@ -280,69 +251,26 @@ One line per note: link, date, and a hook specific enough to decide whether to o
 
 ## Growing: topic pages
 
-When `MEMORY.md` passes 150 lines (the check says so), or one subject has about 8 or more notes, group notes by subject into
-`memory/topics/<topic>.md`, one page per subject (a feature, component or area: `phone-picker`, `releases`). Notes stay
-where they are; a page is a map and a synthesis, not a copy.
-
-```markdown
-# Help pages
-Updated: 2026-11-20. Related: [installer](installer.md), [security](security.md)
-
-## Now
-Help pages render in a bundled Chromium (CEF) view ([help-view-cef](../notes/help-view-cef-backend.md)); JS bridge off
-([help-js-bridge-off](../notes/help-js-bridge-off.md)).
-## How it got here
-- 2026-11-12 native system WebView chosen: Chromium added ~38 MB to the installer ([note](../notes/help-view-native-webview.md)).
-- 2026-11-15 reversed to CEF: WebKitGTK on Ubuntu 20.04 broke the FAQ's CSS grid ([note](../notes/help-view-cef-backend.md)).
-## Notes
-- [Help view: bundled CEF](../notes/help-view-cef-backend.md) 2026-11-15: consistent rendering over installer size
-- [Help pages: JS bridge off](../notes/help-js-bridge-off.md) 2026-11-12: security; no page-to-app calls
-## History (superseded)
-- [Help view: native WebView](../notes/help-view-native-webview.md) 2026-11-12 → superseded by help-view-cef-backend
-```
-
-- Do the switch in the session where the limit is passed, starting with the subjects that have the most notes; it
-  does not have to cover every note at once.
-- `MEMORY.md` then holds the trust line, one line per topic page (link, note count, what it covers), the newest ~20
-  notes, and notes that fit no topic.
-- Keep each page shorter than the notes it covers; it should abstract, not repeat. Every claim links its note.
-- Keep superseded choices in "How it got here" and History: "what did we decide first" must stay answerable.
-- One page per subject, edited by one session at a time; do not merge subjects into one long page.
+When `MEMORY.md` passes 150 lines (the check says so), or one subject has about 8 or more notes, group notes by subject
+into `memory/topics/<topic>.md` pages (a map and synthesis that links its notes; notes stay where they are). Read
+[references/topic-pages.md](references/topic-pages.md) for the page format and the switch-over rules first.
 
 ## Session archive (optional)
 
-The archive keeps the detail that notes summarise away. Export past sessions with the script next to this file:
-
-```bash
-python3 <skill dir>/scripts/export_sessions.py --project .
-```
-
-It reads Claude Code (`~/.claude/projects/`), Codex (`~/.codex/sessions/`) and opencode (its SQLite database,
-read-only) transcripts for this project, keeps only
-user and assistant prose, redacts credential-like strings, and writes one file per session. It prints only the files
-that are new or changed (a session that grew since the last export is rewritten), so it is safe to run every time.
-
-After exporting, add one line per new session to `memory/sessions/INDEX.md` (and refresh the line of an updated one):
-`- 2026-10-05 [2026-10-05-1a2b3c4d.md](2026-10-05-1a2b3c4d.md): secret scanner batching vs per-line requests; moved v0.3.0 tag`.
-
-Transcripts are personal working history: the whole archive, `INDEX.md` included, stays on this machine, ignored by
-`memory/.gitignore` (`/sessions`). To share a decision or a reason with the team, write a note in `memory/notes/`.
-In a linked git worktree the archive lives in the main checkout: the exporter writes there, collects the sessions of
-every worktree, and links `memory/sessions` to it when it can.
-
-If `git ls-files memory/sessions` lists anything (an older setup committed it), run `git rm -r --cached memory/sessions`
-and add the `/sessions` rule to `memory/.gitignore`; the old copies stay in git history.
+The archive keeps the detail that notes summarise away: condensed, redacted transcripts of this project's Claude Code,
+Codex and opencode sessions, one file per session, kept on this machine only (`memory/.gitignore` has `/sessions`).
+Run `python3 <skill dir>/scripts/export_sessions.py --project .` only when the user wants an archive, then add one line
+per new session to `memory/sessions/INDEX.md`. Read [references/session-archive.md](references/session-archive.md)
+before the first export: it has the index format, worktree behaviour, arguments, limits and errors.
 
 ## End of session
 
-Before finishing a session in which work happened (when the user says thanks, stop, that's all, or the task is done):
-rewrite `NOW.md`, write or supersede the notes, update `MEMORY.md` and any affected topic page, and, if the archive
-is used, export the session and add its `INDEX.md` line. Keep edits small; do not rewrite notes that did not change.
-If the session added or updated `friction/` entries, name them to the user in one line.
+Before finishing a session in which work happened (the user says thanks, stop, that's all, or the task is done):
+rewrite `NOW.md`, write or supersede notes, update `MEMORY.md` and affected topic pages, and, if the archive is used,
+export the session and add its `INDEX.md` line. Name new or updated `friction/` entries to the user in one line.
 
-Then run the check and do what each `FIX` line says (it reports a `NOW.md` (or `status/` page), `LATER.md` or index that grew past its limit, notes
-missing from the index, broken supersession links, and `friction/` entries with a missing field, a status outside
-`open` / `fixed (...)` / `wontfix (...)`, or a file name date that differs from `date:`; open entries are not a problem):
+Then run the check and do what each `FIX` line says (files past their limits, notes missing from the index, broken
+supersession links, malformed friction entries; open friction entries are not a problem):
 
 ```bash
 python3 <skill dir>/scripts/memory_check.py --memory memory
@@ -362,38 +290,33 @@ Run them with `python3 <skill dir>/scripts/<name>`.
 | Script | Purpose | Main arguments |
 | --- | --- | --- |
 | `memory_check.py` | Check the memory folder: size limits, index coverage, supersession links, friction entry format; prints `FIX` lines and the open friction count | `--memory DIR` (default `memory`) |
-| `export_sessions.py` | Export condensed, redacted transcripts of this project's past sessions | `--project DIR`, `--out DIR`, `--since YYYY-MM-DD`, `--max-chars N`, `--claude-dir DIR` (repeatable), `--dry-run` |
+| `export_sessions.py` | Export condensed, redacted transcripts of this project's past sessions | `--project DIR`, `--since YYYY-MM-DD`, `--dry-run` (all: [references/session-archive.md](references/session-archive.md)) |
 
 ## Examples
 
 - "Set up memory": create `memory/` from `templates/`, migrate any existing project memory, and fill `NOW.md`.
-- "We chose SQLite over Postgres because we run one node": grep the notes, then write a dated `decision` note and its
-  index line; if it reverses an earlier note, supersede that note.
+- "We chose SQLite because we run one node": grep the notes, write a dated `decision` note and its index line;
+  supersede the earlier note if this reverses it.
 - "Why are retries capped at 3?": search `MEMORY.md` and `memory/notes/`, answer from the note, and cite it.
-- `npm test` from `AGENTS.md` fails with "missing script": grep `memory/friction/`, log a dated `broken` entry with
-  the command that worked instead, keep working, then tell the user and propose the one-line `AGENTS.md` fix.
+- `npm test` from `AGENTS.md` fails: grep `memory/friction/`, log a `broken` entry with the command that worked, keep
+  working, then propose the one-line `AGENTS.md` fix to the user.
 - "What slows the agents down?": list the open entries in `memory/friction/`, most repeated first.
 
 ## Requirements
 
-- Python 3.9 or newer, standard library only. Without a shell, do the checks by hand (limits are under End of session).
-- `git` is optional: without it, `NOW.md` cannot be checked against `git log` and worktrees are not detected.
+- Python 3.9 or newer, standard library only; without a shell, count the limits by hand (End of session).
+- `git` is optional: without it, `NOW.md` is not checked against `git log` and worktrees are not detected.
 
 ## Limitations
 
-- Transcript export is opt-in: run it only when the user wants an archive.
-- It reads the local transcript stores of Claude Code, Codex and opencode, read-only, and keeps only sessions whose
-  working directory is inside this project or one of its git worktrees. Other projects' sessions are not written.
-- The output stays on this machine, in the git-ignored `memory/sessions/`.
-- Redaction is pattern-based and can miss things: skim an export before sharing anything from it.
-- If a source is missing, or opencode's database is locked or unreadable, the script skips it with a note on stderr.
-  Re-run it later.
+- Transcript export is opt-in, local and read-only; redaction is pattern-based, so skim an export before sharing it.
+  Details: [references/session-archive.md](references/session-archive.md).
+- The check counts and matches patterns; it cannot judge whether a line is still true. That is your job.
 
 ## Troubleshooting
 
 | Error | Cause | Fix |
 | --- | --- | --- |
-| `FIX` lines from `memory_check.py` | A file passed its size limit, a note is missing from the index, or a supersession link is broken | Do what each line says, then re-run the check |
-| `no Claude Code, Codex or opencode sessions found` | No transcripts for this folder, or they live elsewhere | Run from the project root; pass `--claude-dir DIR` for a non-default Claude Code folder |
-| `opencode: cannot open its database` | opencode is writing to it, or it is unreadable | Close opencode or wait, then re-run; the other sources are still exported |
-| `could not link ...` | The filesystem does not allow symlinks (common on Windows) | Nothing to fix: sessions are in the main checkout's `memory/sessions/` |
+| `FIX` lines from `memory_check.py` | A file passed its limit, a note is missing from the index, a supersession link is broken, or a friction entry is malformed | Do what each line says, then re-run the check |
+| A friction entry has `no frontmatter` | It was written before the format (e.g. migrated from memory-bank) | Add `date`, `area`, `severity` and `status` at the top; keep the body |
+| Export errors | See [references/session-archive.md](references/session-archive.md) | |
